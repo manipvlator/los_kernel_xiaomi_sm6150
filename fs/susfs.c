@@ -30,7 +30,14 @@
 #include <linux/hash.h>
 #include <linux/susfs.h>
 #include "fuse/fuse_i.h"
+#ifdef CONFIG_SDCARD_FS
+#include "sdcardfs/sdcardfs.h"
+#endif
 #include "mount.h"
+
+static void susfs_flag_sdcardfs_lower_inode(struct inode *inode, const char *pathname);
+static bool susfs_is_sdcardfs_inode_sus_path(struct inode *inode, uid_t uid, bool *hide);
+bool susfs_is_uid_allowed_for_sus_path(uid_t uid);
 
 #ifdef SUSFS_KERNEL_READ_NEW
 static inline int susfs_kernel_read(struct file *fp, void *buf, size_t size, loff_t *pos)
@@ -305,6 +312,7 @@ void susfs_add_sus_path(void __user **user_info) {
 		goto out_path_put_path;
 	}
 
+	susfs_flag_sdcardfs_lower_inode(inode, info.target_pathname);
 	set_bit(AS_FLAGS_SUS_PATH, &inode->i_state);
 	SUSFS_LOGI("flagged AS_FLAGS_SUS_PATH on pathname: '%s', ino: '%lu', inode->i_state: 0x%lx\n",
 				info.target_pathname, inode->i_ino, inode->i_state);
@@ -382,6 +390,7 @@ static void susfs_run_sus_path_loop(void) {
 				SUSFS_LOGI("re-flag AS_FLAGS_SUS_PATH on path '%s', fi->inode.i_ino: '%lu', fi->inode.i_state: 0x%lx\n",
 						cursor->target_pathname, fi->inode.i_ino, fi->inode.i_state);
 			} else {
+				susfs_flag_sdcardfs_lower_inode(inode, cursor->target_pathname);
 				set_bit(AS_FLAGS_SUS_PATH, &inode->i_state);
 				SUSFS_LOGI("re-flag AS_FLAGS_SUS_PATH on path '%s', inode->i_ino: '%lu', inode->i_state: 0x%lx\n",
 						cursor->target_pathname, inode->i_ino, inode->i_state);
@@ -394,6 +403,48 @@ static void susfs_run_sus_path_loop(void) {
 }
 
 bool susfs_is_uid_allowed_for_sus_path(uid_t uid);
+
+#ifdef CONFIG_SDCARD_FS
+static void susfs_flag_sdcardfs_lower_inode(struct inode *inode, const char *pathname)
+{
+	struct inode *lower;
+
+	if (inode->i_sb->s_magic != SDCARDFS_SUPER_MAGIC)
+		return;
+
+	lower = sdcardfs_lower_inode(inode);
+	if (!lower)
+		return;
+
+	set_bit(AS_FLAGS_SUS_PATH_SDCARDFS, &lower->i_state);
+	SUSFS_LOGI("flagged AS_FLAGS_SUS_PATH_SDCARDFS on lower inode of '%s', lower ino: '%lu'\n",
+			pathname, lower->i_ino);
+}
+
+static bool susfs_is_sdcardfs_inode_sus_path(struct inode *inode, uid_t uid, bool *hide)
+{
+	struct inode *lower;
+
+	if (inode->i_sb->s_magic != SDCARDFS_SUPER_MAGIC)
+		return false;
+
+	*hide = false;
+	lower = sdcardfs_lower_inode(inode);
+	if (!test_bit(AS_FLAGS_SUS_PATH, &inode->i_state) &&
+	    (!lower || !test_bit(AS_FLAGS_SUS_PATH_SDCARDFS, &lower->i_state)))
+		return true;
+
+	/* sdcardfs gives Android/data/<pkg> the app uid: never hide from owner */
+	if (uid_eq(inode->i_uid, current_uid()))
+		return true;
+
+	*hide = !susfs_is_uid_allowed_for_sus_path(uid);
+	return true;
+}
+#else
+static void susfs_flag_sdcardfs_lower_inode(struct inode *inode, const char *pathname) { }
+static bool susfs_is_sdcardfs_inode_sus_path(struct inode *inode, uid_t uid, bool *hide) { return false; }
+#endif
 
 __attribute__((hot)) bool susfs_is_inode_sus_path(struct inode *inode)
 {
@@ -423,6 +474,14 @@ __attribute__((hot)) bool susfs_is_inode_sus_path(struct inode *inode)
 			return true;
 		}
 		return false;
+	}
+
+	if (inode->i_sb->s_magic == SDCARDFS_SUPER_MAGIC) {
+		bool hide;
+
+		if (!susfs_is_sdcardfs_inode_sus_path(inode, uid, &hide))
+			return false;
+		return hide;
 	}
 
 	if (unlikely(test_bit(AS_FLAGS_SUS_PATH, &inode->i_state) &&
