@@ -142,7 +142,7 @@ jobs:
             b+='<tg-button-row><tg-button type="url" url="'$(printf '%s' "$DL" | sed 's/"/&quot;/g')'" style="success">⬇ Download</tg-button></tg-button-row>'
             b+='<tg-button-row><tg-button type="url" url="https://t.me/KernelSU_group/3234" style="secondary">KSU Official</tg-button><tg-button type="url" url="https://t.me/ksunext_ci" style="secondary">KernelSU-Next</tg-button></tg-button-row>'
             b+='<tg-button-row><tg-button type="url" url="https://t.me/kowsu_build" style="secondary">KowSU</tg-button><tg-button type="url" url="https://t.me/WebsArch" style="secondary">MamboSU</tg-button></tg-button-row>'
-            b+='<tg-button-row><tg-button type="url" url="https://github.com/manipvlator/KernelSU/releases" style="secondary">xxKSU</tg-button><tg-button type="url" url="https://t.me/BakaSU_Grp/4" style="secondary">BakaSU</tg-button></tg-button-row>'
+            b+='<tg-button-row><tg-button type="url" url="https://github.com/MasMasBertelur/KernelSU/releases" style="secondary">xxKSU</tg-button><tg-button type="url" url="https://t.me/BakaSU_Grp/4" style="secondary">BakaSU</tg-button></tg-button-row>'
             b+='<tg-button-row><tg-button type="url" url="https://github.com/midori01/KernelSU/releases" style="secondary">midoriSU</tg-button><tg-button type="url" url="https://t.me/FinaSU" style="secondary">FinaSU</tg-button></tg-button-row>'
             b+='<tg-button-row><tg-button type="url" url="https://t.me/KazeKSU/2" style="secondary">KazeSU</tg-button><tg-button type="url" url="https://t.me/Sukiksu/7114" style="secondary">SukiSU</tg-button></tg-button-row>'
             printf '%s' "$b"
@@ -281,7 +281,7 @@ jobs:
       - name: 🔐 Setup KernelSU + NoMount
         if: matrix.build_type == 'KSU-AOSP' || matrix.build_type == 'KSU-OEM'
         run: |
-          curl -LSs https://raw.githubusercontent.com/manipvlator/KernelSU/refs/heads/main/kernel/setup.sh | bash -s main
+          curl -LSs https://raw.githubusercontent.com/MasMasBertelur/KernelSU/refs/heads/main/kernel/setup.sh | bash -s main
           curl -LSs https://raw.githubusercontent.com/maxsteeel/nomount/refs/heads/master/kernel/setup.sh | bash -s master
 
       - name: 📱 Apply OEM Display Dimensions
@@ -343,7 +343,7 @@ jobs:
 
       - name: 📦 Prepare AnyKernel3
         run: |
-          git clone --depth=1 --branch reforge https://github.com/manipvlator/Anykernel3.git AnyKernel3
+          git clone --depth=1 --branch reforge https://github.com/MasMasBertelur/Anykernel3.git AnyKernel3
           cp out/arch/arm64/boot/{Image.gz,dtbo.img,dtb.img} AnyKernel3/
           cp "$RUNNER_TEMP/dtbo-90hz.img" AnyKernel3/dtbo-90hz.img
 
