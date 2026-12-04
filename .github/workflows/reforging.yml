@@ -43,7 +43,7 @@ jobs:
 
       - name: 📥 Setup KernelSU
         if: matrix.build_type == 'KSU-AOSP'
-        run: curl -LSs https://raw.githubusercontent.com/manipvlator/KernelSU/refs/heads/main/kernel/setup.sh | bash -s main
+        run: curl -LSs https://raw.githubusercontent.com/MasMasBertelur/KernelSU/refs/heads/main/kernel/setup.sh | bash -s main
 
       - name: 🛠️ Build Kernel
         run: |
@@ -93,7 +93,7 @@ jobs:
 
       - name: 📂 Prepare AnyKernel3
         run: |
-          git clone --depth=1 -b tobrut https://github.com/manipvlator/Anykernel3.git AnyKernel3
+          git clone --depth=1 -b tobrut https://github.com/MasMasBertelur/Anykernel3.git AnyKernel3
           cp out/arch/arm64/boot/{Image.gz,dtbo.img,dtb.img} AnyKernel3/
           cp "$RUNNER_TEMP/dtbo-90hz.img" AnyKernel3/dtbo-90hz.img
           (cd AnyKernel3 && zip -r "../BruthXotic_${{ matrix.build_type }}-${{ github.ref_name }}-${BUILD_TIME}.zip" . -x ".git/*")
